@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YOUR CALL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+JP:wght@500;700;900&display=swap">
+<style>
+  :root{
+    --paper:#FAF4E6; --white:#FFFFFF; --navy:#1C2A56; --navy-2:#2E4386;
+    --verm:#C9321F; --verm-2:#9E2214; --gold:#D9A520; --gold-2:#F3E2A9;
+    --ink:#2B2118; --muted:#7A6E62; --line:#E4DACB; --ok:#1f7a3a;
+    --cA:var(--navy); --cB:var(--verm); --cC:var(--gold); --cD:#2E7D6B;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:500}
+  body{min-height:100vh;position:relative;overflow-x:hidden}
+  .brush{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .brush i{position:absolute;display:block;border-radius:12px;filter:blur(.4px);opacity:.92}
+  .brush .n{width:46vw;height:9vw;background:var(--navy);transform:rotate(-38deg);right:-8vw;top:8vh;clip-path:polygon(0 30%,100% 0,98% 70%,4% 100%)}
+  .brush .r{width:40vw;height:6vw;background:var(--verm);transform:rotate(-38deg);right:-4vw;top:22vh;clip-path:polygon(0 40%,100% 0,96% 60%,2% 100%)}
+  .brush .n2{width:38vw;height:7vw;background:var(--navy);transform:rotate(-38deg);left:-14vw;bottom:6vh;clip-path:polygon(0 30%,100% 0,98% 70%,4% 100%)}
+  .brush .r2{width:30vw;height:4.5vw;background:var(--verm);transform:rotate(-38deg);left:-8vw;bottom:0;clip-path:polygon(0 40%,100% 0,96% 60%,2% 100%)}
+  .brush b{position:absolute;width:14px;height:10px;background:var(--gold);transform:rotate(25deg);opacity:.85}
+  .wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:28px 22px 60px}
+  .label{display:inline-flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.18em;color:var(--navy);font-weight:700}
+  .label::before,.label::after{content:"◆";color:var(--gold);font-size:11px}
+  h1.en{font-family:Anton,Impact,"Arial Black",sans-serif;font-style:italic;font-weight:400;line-height:.86;margin:10px 0 8px;color:var(--navy);font-size:clamp(64px,11vw,132px);letter-spacing:.01em;text-transform:uppercase}
+  h2.ja{font-size:clamp(20px,3.2vw,32px);font-weight:900;margin:0 0 6px;line-height:1.35}
+  h2.ja em{font-style:normal;color:var(--verm)}
+  .tag{color:var(--muted);font-size:14px;margin:0 0 22px;letter-spacing:.04em}
+  .gold-rule{height:3px;width:120px;background:var(--gold);margin:14px 0 22px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(28,42,86,.08)}
+  .field{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+  .field label{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--navy)}
+  input[type=text],textarea{font:inherit;font-size:18px;padding:14px 16px;border:2px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);width:100%}
+  input[type=text]:focus,textarea:focus{outline:none;border-color:var(--navy)}
+  textarea{min-height:88px;resize:vertical}
+  .choices{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:14px;margin:6px 0 18px}
+  .choice{position:relative;cursor:pointer;padding:18px 16px 16px;border:3px solid var(--line);border-radius:10px;background:var(--white);text-align:left;font:inherit;color:var(--ink);transition:transform .12s,border-color .12s,box-shadow .12s}
+  .choice:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .choice .k{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:56px;line-height:1;display:block;margin-bottom:6px;color:var(--c)}
+  .choice .t{font-weight:900;font-size:17px;line-height:1.4;display:block}
+  .choice .s{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+  .choice.on{transform:translateY(-3px);box-shadow:0 14px 30px rgba(28,42,86,.16);border-color:var(--c)}
+  .choice.on::after{content:"✓";position:absolute;top:10px;right:12px;width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;font-weight:900;display:grid;place-items:center;font-size:16px}
+  .btn{font:inherit;font-weight:900;font-size:18px;letter-spacing:.06em;padding:16px 28px;border-radius:8px;border:0;cursor:pointer;color:#fff;background:var(--navy);box-shadow:0 8px 18px rgba(28,42,86,.25)}
+  .btn:hover{background:var(--navy-2)} .btn:disabled{opacity:.5;cursor:default}
+  .btn.verm{background:var(--verm)} .btn.verm:hover{background:var(--verm-2)}
+  .btn.ghost{background:transparent;color:var(--navy);border:2px solid var(--navy);box-shadow:none}
+  .btn.sm{font-size:14px;padding:10px 16px}
+  .band{background:var(--navy);color:#fff;padding:14px 20px;border-radius:6px;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .band .gold{color:var(--gold)}
+  .status{margin-top:14px;font-size:15px;font-weight:700;color:var(--navy)}
+  .status.ok{color:var(--ok)}
+  .seg{display:inline-flex;border:2px solid var(--navy);border-radius:8px;overflow:hidden;background:var(--white)}
+  .seg button{font:inherit;font-weight:900;padding:10px 16px;border:0;background:transparent;color:var(--navy);cursor:pointer}
+  .seg button.on{background:var(--navy);color:#fff}
+  .seg.big button{font-size:17px;padding:14px 22px}
+  .mine{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 18px;font-size:14px;font-weight:700;color:var(--muted)}
+  .mine span{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+  .mine b{color:var(--navy)}
+  .board{display:grid;grid-template-columns:repeat(var(--n,3),1fr);gap:16px;margin-top:18px}
+  .col{background:var(--white);border-radius:10px;overflow:hidden;border:1px solid var(--line);min-height:220px;display:flex;flex-direction:column}
+  .col .head{padding:14px 16px;color:#fff;display:flex;align-items:baseline;justify-content:space-between;gap:8px;background:var(--c)}
+  .col[data-k=C] .head{color:var(--navy)}
+  .col .head .k{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:44px;line-height:1}
+  .col .head .t{font-weight:900;font-size:14px;line-height:1.35;flex:1;padding-left:10px}
+  .col .head .n{font-family:Anton,Impact,sans-serif;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+  .col .head .n small{font-family:"Noto Sans JP",sans-serif;font-size:13px;font-weight:700;margin-left:2px}
+  .bar{height:8px;background:var(--line)}
+  .bar i{display:block;height:100%;background:var(--gold);transition:width .5s}
+  .chips{padding:14px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;flex:1}
+  .chip{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:900;font-size:16px;animation:pop .3s ease;display:inline-flex;align-items:center;gap:6px}
+  .chip.new{outline:3px solid var(--gold)}
+  .chip .from{font-size:12px;font-weight:900;color:#fff;background:var(--gold);border-radius:999px;padding:2px 8px}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .listwrap{margin-top:26px}
+  .listhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+  .listhead .big{margin:0}
+  .listhead .moved{font-weight:900;color:var(--verm);font-size:16px}
+  .tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+  .tbl th{background:var(--navy);color:#fff;text-align:left;padding:10px 12px;font-size:12px;letter-spacing:.1em;font-weight:700}
+  .tbl td{padding:10px 12px;border-top:1px solid var(--line);vertical-align:top;line-height:1.5}
+  .tbl td.nm{font-weight:900;white-space:nowrap}
+  .tbl .pick{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#fff;font-family:Anton,Impact,sans-serif;font-style:italic;font-size:22px;background:var(--c)}
+  .tbl .pick.C{color:var(--navy)}
+  .tbl .pick.none{background:var(--line);color:var(--muted);font-size:12px;font-family:inherit;font-style:normal}
+  .tbl tr.changed td{background:#FFF8E1}
+  .tbl tr.changed td.nm::after{content:"考えが動いた";display:inline-block;margin-left:8px;font-size:11px;color:#fff;background:var(--verm);border-radius:999px;padding:2px 8px;vertical-align:middle}
+  .tbl .arrow{color:var(--gold);font-weight:900;margin:0 6px}
+  .tbl .rs.empty{color:#B9AE9F}
+  .tblwrap{overflow-x:auto}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 6px}
+  .big{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:clamp(28px,4vw,44px);color:var(--navy);line-height:1;margin:22px 0 6px}
+  .statusbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 20px;border-radius:10px;margin:0 0 14px;border:3px solid var(--line);background:var(--white)}
+  .statusbar.open{border-color:var(--ok);background:#EAF6EE}
+  .statusbar.closed{border-color:var(--verm);background:#FBE9E6}
+  .statusbar .now{font-size:12px;letter-spacing:.18em;font-weight:700;color:var(--muted)}
+  .statusbar .st{font-size:28px;font-weight:900;display:flex;align-items:center;gap:10px}
+  .statusbar.open .st{color:var(--ok)} .statusbar.closed .st{color:var(--verm)}
+  .statusbar .dot{width:14px;height:14px;border-radius:50%;background:currentColor}
+  .statusbar.open .dot{animation:blink 1.2s infinite}
+  @keyframes blink{50%{opacity:.25}}
+  .statusbar .rd{margin-left:auto;font-weight:900;color:var(--navy);font-size:15px;background:var(--gold-2);padding:8px 14px;border-radius:999px}
+  .lstatus{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:14px;padding:6px 12px;border-radius:999px;margin:-10px 0 16px}
+  .lstatus.open{background:#EAF6EE;color:var(--ok)} .lstatus.closed{background:#FBE9E6;color:var(--verm)}
+  .lstatus .dot{width:10px;height:10px;border-radius:50%;background:currentColor}
+  .hidden{display:none !important}
+  .waiting{padding:40px 20px;text-align:center;color:var(--muted);font-weight:700}
+  .waiting .big{color:var(--navy)}
+  .err{background:#FBE9E6;color:var(--verm);font-weight:700;padding:12px 16px;border-radius:8px;margin-bottom:14px}
+  @media (max-width:720px){.choices,.board{grid-template-columns:1fr}.col{min-height:auto}h1.en{font-size:64px}.tbl{font-size:13px}}
+  @media (prefers-reduced-motion:reduce){.chip{animation:none}.bar i{transition:none}.statusbar.open .dot{animation:none}}
+</style>
+</head>
+<body>
+<div class="brush"><i class="n"></i><i class="r"></i><i class="n2"></i><i class="r2"></i>
+  <b style="left:12%;top:18%"></b><b style="left:70%;top:12%"></b><b style="left:86%;top:48%"></b><b style="left:30%;top:80%"></b><b style="left:60%;top:70%"></b></div>
+
+<div class="wrap">
+  <span class="label" id="hLabel">考える</span>
+  <h1 class="en" id="hEn">Your<br>Call</h1>
+  <h2 class="ja" id="hJa"></h2>
+  <p class="tag" id="hTag"></p>
+  <div class="gold-rule"></div>
+  <div class="err hidden" id="err"></div>
+
+  <!-- ===== コゥ・ラーナー画面 ===== -->
+  <section id="learner">
+    <div class="lstatus open" id="lstatus"><span class="dot"></span><span id="lstatusText">つながっています…</span></div>
+    <div class="card" style="padding:22px 22px 18px">
+      <div class="field" style="margin-bottom:10px"><label>いま入れるのは</label></div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:16px">
+        <span class="seg big" id="lround"></span>
+      </div>
+      <div class="mine" id="mine"></div>
+      <div class="field">
+        <label for="name">ニックネーム</label>
+        <input type="text" id="name" maxlength="20" placeholder="例: たっちゃん" autocomplete="off">
+      </div>
+      <div class="field" style="margin-bottom:8px"><label id="choiceLabel">あなたの立ち位置</label></div>
+      <div class="choices" role="radiogroup" aria-label="立ち位置" id="choices"></div>
+      <div class="field">
+        <label for="reason" id="reasonLabel">理由（ひとこと）</label>
+        <textarea id="reason" maxlength="140" placeholder="どうしてそう思った？"></textarea>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <button class="btn verm" id="send">決めた！</button>
+        <span class="status" id="status"></span>
+      </div>
+    </div>
+    <div id="learnerResult" class="hidden" style="margin-top:22px">
+      <div class="band"><span class="gold">みんなの結果</span><span id="learnerRound"></span></div>
+      <div class="board" id="learnerBoard"></div>
+      <div class="listwrap" id="learnerList"></div>
+    </div>
+  </section>
+
+  <!-- ===== シェルパ画面 ===== -->
+  <section id="sherpa" class="hidden">
+    <div class="statusbar open" id="statusbar">
+      <span class="now">いま</span>
+      <span class="st"><span class="dot"></span><span id="stText">受けつけ中</span></span>
+      <span class="rd" id="stRound"></span>
+    </div>
+    <div class="toolbar">
+      <span class="seg" id="roundSeg" title="コゥ・ラーナーの画面を開いたとき、どちらが選ばれているか"></span>
+      <button class="btn verm" id="reveal">みんなの結果を見せる</button>
+      <button class="btn ghost sm" id="openToggle">締め切る</button>
+      <button class="btn ghost sm" id="reset">票を全部リセット</button>
+      <span class="status" id="sherpaStatus"></span>
+    </div>
+    <div class="band" style="margin-top:8px"><span>投票ページのURL:</span><span id="learnerUrl" style="font-weight:500;word-break:break-all"></span><span class="gold" id="count"></span></div>
+    <div id="waiting" class="waiting card" style="margin-top:18px">
+      <div class="big">Waiting…</div>
+      <div>「みんなの結果を見せる」を押すと、ここに一覧が出ます。</div>
+    </div>
+    <div id="sherpaResult" class="hidden">
+      <div class="toolbar" style="margin-top:16px">
+        <span style="font-weight:900;color:var(--navy)">上の列に出すラウンド:</span>
+        <span class="seg" id="viewSeg"></span>
+      </div>
+      <div class="board" id="sherpaBoard"></div>
+      <div class="listwrap" id="sherpaList"></div>
+    </div>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script>
+  const CFG = window.YOUR_CALL_CONFIG || {};
+  const API = CFG.apiUrl, UNIT = CFG.unit || 'default';
+  const OPTS = CFG.options || {};
+  const KEYS = Object.keys(OPTS);
+  const RNAME = CFG.rounds || {1:'はじめ', 2:'話し合ったあと'};
+  const MODE = (new URLSearchParams(location.search).get('mode') === 'sherpa' || location.hash === '#sherpa') ? 'sherpa' : 'learner';
+  const $ = s => document.querySelector(s);
+  let state = {round:1, reveal:false, open:true};
+  let seen = new Set();
+
+  // ---- 文言・選択肢を設定から流し込む ----
+  document.title = 'YOUR CALL' + (CFG.titleJa ? ' ― ' + CFG.titleJa.replace(/<[^>]+>/g,'') : '');
+  $('#hLabel').textContent = CFG.label || '考える';
+  $('#hEn').innerHTML = (CFG.titleEn || ['Your','Call']).map(esc).join('<br>');
+  $('#hJa').innerHTML = CFG.titleJa || '';
+  $('#hTag').textContent = CFG.tagline || '';
+  document.documentElement.style.setProperty('--n', String(KEYS.length || 3));
+  const colorOf = k => `var(--c${k})`;
+  $('#choices').innerHTML = KEYS.map(k => `<button class="choice" data-k="${k}" role="radio" aria-checked="false" style="--c:${colorOf(k)}"><span class="k">${k}</span><span class="t">${esc(OPTS[k].title)}</span><span class="s">${esc(OPTS[k].sub||'')}</span></button>`).join('');
+  const segHtml = Object.keys(RNAME).map(r => `<button data-r="${r}" class="${r==='1'?'on':''}">${esc(RNAME[r])}</button>`).join('');
+  ['#lround','#roundSeg','#viewSeg'].forEach(s => { const el = $(s); if (el) el.innerHTML = segHtml; });
+  if (MODE === 'sherpa') { $('#learner').classList.add('hidden'); $('#sherpa').classList.remove('hidden'); }
+
+  // ---- 端末ID（同じ端末からの再送信は上書き）----
+  let cid = '';
+  try { cid = localStorage.getItem('yc_cid') || ''; if(!cid){ cid = Math.random().toString(36).slice(2)+Date.now().toString(36); localStorage.setItem('yc_cid', cid);} } catch(e){ cid = 'x'+Date.now(); }
+
+  // ---- API（cookieを送らない fetch。ログイン状態に左右されない）----
+  async function apiGet(params){
+    const u = API + '?' + new URLSearchParams(Object.assign({unit: UNIT, _: Date.now()}, params)).toString();
+    const r = await fetch(u, {method:'GET', credentials:'omit', redirect:'follow', cache:'no-store'});
+    return r.json();
+  }
+  async function apiPost(body){
+    const r = await fetch(API, {method:'POST', credentials:'omit', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({unit: UNIT}, body))});
+    return r.json();
+  }
+  function showErr(msg){ const e = $('#err'); if(!msg){ e.classList.add('hidden'); return; } e.textContent = msg; e.classList.remove('hidden'); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+  function byPerson(votes){
+    const m = new Map();
+    votes.forEach(v => {
+      if(!m.has(v.cid)) m.set(v.cid, {cid:v.cid, name:v.name, r1:null, r2:null, t:0});
+      const p = m.get(v.cid); p.name = v.name || p.name;
+      if(Number(v.round) === 2) p.r2 = v; else p.r1 = v;
+      p.t = Math.max(p.t, v.updated || 0);
+    });
+    return [...m.values()].sort((a,b) => a.t - b.t);
+  }
+
+  function renderBoard(el, votes, round){
+    const people = byPerson(votes);
+    const by = {}; KEYS.forEach(k => by[k] = []);
+    people.forEach(p => { const v = round === 2 ? p.r2 : p.r1; if (v && by[v.choice]) by[v.choice].push({p, v}); });
+    const total = Object.values(by).reduce((n,l)=>n+l.length,0) || 1;
+    el.innerHTML = KEYS.map(k => {
+      const list = by[k];
+      const chips = list.map(({p,v}) => {
+        const moved = round === 2 && p.r1 && p.r1.choice !== v.choice;
+        const key = p.cid+':'+round+':'+v.choice;
+        return `<span class="chip ${seen.has(key)?'':'new'}">${moved ? `<span class="from">${esc(p.r1.choice)}→</span>` : ''}${esc(p.name)}</span>`;
+      }).join('');
+      return `<div class="col" data-k="${k}" style="--c:${colorOf(k)}">
+        <div class="head"><span class="k">${k}</span><span class="t">${esc(OPTS[k].title)}</span><span class="n">${list.length}<small>人</small></span></div>
+        <div class="bar"><i style="width:${Math.round(list.length/total*100)}%"></i></div>
+        <div class="chips">${chips || '<span style="color:var(--muted);font-size:13px">まだ誰もいない</span>'}</div>
+      </div>`;
+    }).join('');
+    people.forEach(p => { if(p.r1) seen.add(p.cid+':1:'+p.r1.choice); if(p.r2) seen.add(p.cid+':2:'+p.r2.choice); });
+  }
+
+  function renderList(el, votes){
+    const people = byPerson(votes);
+    const moved = people.filter(p => p.r1 && p.r2 && p.r1.choice !== p.r2.choice);
+    const pick = v => v ? `<span class="pick ${esc(v.choice)}" style="--c:${colorOf(v.choice)}">${esc(v.choice)}</span>` : `<span class="pick none">まだ</span>`;
+    const rows = people.map(p => {
+      const ch = p.r1 && p.r2 && p.r1.choice !== p.r2.choice;
+      return `<tr class="${ch?'changed':''}">
+        <td class="nm">${esc(p.name)}</td>
+        <td>${pick(p.r1)}</td>
+        <td class="rs ${p.r1 && p.r1.reason ? '' : 'empty'}">${p.r1 && p.r1.reason ? esc(p.r1.reason) : '―'}</td>
+        <td>${p.r1 && p.r2 ? `<span class="arrow">${ch ? '→' : '＝'}</span>` : ''}${pick(p.r2)}</td>
+        <td class="rs ${p.r2 && p.r2.reason ? '' : 'empty'}">${p.r2 && p.r2.reason ? esc(p.r2.reason) : '―'}</td>
+      </tr>`;
+    }).join('');
+    el.innerHTML = `<div class="listhead"><div class="big">Everyone</div><span style="font-weight:900;color:var(--navy)">一人ひとりの考え（${people.length}人）</span><span class="moved">考えが動いた人 ${moved.length}人${moved.length ? '：' + moved.map(p => esc(p.name)+'（'+p.r1.choice+'→'+p.r2.choice+'）').join('、') : ''}</span></div>
+      <div class="tblwrap"><table class="tbl"><thead><tr><th>ニックネーム</th><th>${esc(RNAME[1])}</th><th>理由（${esc(RNAME[1])}）</th><th>${esc(RNAME[2])}</th><th>理由（${esc(RNAME[2])}）</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="color:var(--muted)">まだ誰も入れていない</td></tr>'}</tbody></table></div>`;
+  }
+
+  // ---------- コゥ・ラーナー ----------
+  if (MODE !== 'sherpa') {
+    let choice = '';
+    let myRound = 0;
+    let mine = {1:null, 2:null};
+    try { $('#name').value = localStorage.getItem('yc_name_'+UNIT) || ''; myRound = Number(localStorage.getItem('yc_round_'+UNIT) || 0); } catch(e){}
+
+    function curRound(){ return myRound || state.round || 1; }
+    function paintRound(){
+      const r = curRound();
+      document.querySelectorAll('#lround button').forEach(b => b.classList.toggle('on', Number(b.dataset.r) === r));
+      $('#choiceLabel').textContent = `あなたの立ち位置（${RNAME[r]}）`;
+      $('#reasonLabel').textContent = r === 2 ? '理由（ひとこと。考えが動いたなら、なぜ動いたかも）' : '理由（ひとこと）';
+      const m1 = mine[1], m2 = mine[2];
+      $('#mine').innerHTML = (m1 || m2) ? `<span>${esc(RNAME[1])}: <b>${m1 ? esc(m1.choice) : 'まだ'}</b></span><span>${esc(RNAME[2])}: <b>${m2 ? esc(m2.choice) : 'まだ'}</b></span>${m1&&m2&&m1.choice!==m2.choice?'<span style="color:var(--verm)">考えが動いた！</span>':''}` : '';
+      const mv = mine[r];
+      if (mv && !choice) { choice = mv.choice; if(!$('#reason').value) $('#reason').value = mv.reason || ''; }
+      document.querySelectorAll('.choice').forEach(x => { x.classList.toggle('on', x.dataset.k === choice); x.setAttribute('aria-checked', x.dataset.k === choice); });
+    }
+    document.querySelectorAll('#lround button').forEach(b => b.addEventListener('click', () => {
+      myRound = Number(b.dataset.r); try { localStorage.setItem('yc_round_'+UNIT, String(myRound)); } catch(e){}
+      choice = mine[myRound] ? mine[myRound].choice : ''; $('#reason').value = mine[myRound] ? (mine[myRound].reason || '') : '';
+      $('#status').textContent = ''; paintRound();
+    }));
+    document.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => {
+      choice = b.dataset.k;
+      document.querySelectorAll('.choice').forEach(x => { x.classList.toggle('on', x===b); x.setAttribute('aria-checked', x===b); });
+    }));
+    $('#send').addEventListener('click', async () => {
+      const name = $('#name').value.trim();
+      if(!name){ $('#status').textContent = 'ニックネームを入れてね'; $('#status').className='status'; return; }
+      if(!choice){ $('#status').textContent = 'どれか1つ選んでね'; $('#status').className='status'; return; }
+      try { localStorage.setItem('yc_name_'+UNIT, name); } catch(e){}
+      const r = curRound();
+      $('#send').disabled = true; $('#status').textContent = '送信中…'; $('#status').className='status';
+      try {
+        const res = await apiPost({action:'vote', cid, name, choice, reason: $('#reason').value, round: r});
+        if (res.ok) {
+          mine[r] = {cid, name, choice, reason: $('#reason').value, round: r};
+          $('#status').textContent = `「${RNAME[r]}」の立ち位置を ${choice} で受けつけました。変えたくなったら、もう一度「決めた！」でOK`; $('#status').className='status ok';
+          paintRound();
+        } else { $('#status').textContent = res.message || 'うまくいかなかった。もう一度押してみて'; $('#status').className='status'; }
+      } catch(e) { $('#status').textContent = 'つながらなかった。もう一度押してみて'; $('#status').className='status'; }
+      $('#send').disabled = false;
+    });
+    async function poll(){
+      try {
+        const r = await apiGet({action:'getResults'});
+        state = r.state; showErr('');
+        r.votes.forEach(v => { if (v.cid === cid) mine[Number(v.round)===2?2:1] = v; });
+        $('#lstatus').className = 'lstatus ' + (state.open ? 'open' : 'closed');
+        $('#lstatusText').textContent = state.open ? 'いま受けつけ中' : 'いまは締め切り中。シェルパの合図を待とう';
+        $('#send').disabled = !state.open;
+        paintRound();
+        if (state.reveal) {
+          $('#learnerResult').classList.remove('hidden');
+          const vr = state.round === 2 ? 2 : 1;
+          $('#learnerRound').textContent = `（列は「${RNAME[vr]}」）`;
+          renderBoard($('#learnerBoard'), r.votes, vr); renderList($('#learnerList'), r.votes);
+        } else $('#learnerResult').classList.add('hidden');
+      } catch(e){ showErr('サーバーにつながりません。しばらくして自動で再試行します'); }
+      setTimeout(poll, 5000);
+    }
+    poll();
+  }
+
+  // ---------- シェルパ ----------
+  if (MODE === 'sherpa') {
+    let viewRound = 1, lastVotes = [];
+    $('#learnerUrl').textContent = location.href.replace(/[?#].*$/, '');
+    function paintState(){
+      document.querySelectorAll('#roundSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.r) === state.round));
+      document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.r) === viewRound));
+      $('#reveal').textContent = state.reveal ? '結果をかくす' : 'みんなの結果を見せる';
+      $('#reveal').className = 'btn ' + (state.reveal ? '' : 'verm');
+      $('#openToggle').textContent = state.open ? '締め切る' : '受けつけを再開する';
+      $('#statusbar').className = 'statusbar ' + (state.open ? 'open' : 'closed');
+      $('#stText').textContent = state.open ? '受けつけ中' : '締め切り中';
+      $('#stRound').textContent = `コゥ・ラーナーの画面は「${RNAME[state.round]}」から（本人が切り替え可）`;
+      $('#waiting').classList.toggle('hidden', state.reveal);
+      $('#sherpaResult').classList.toggle('hidden', !state.reveal);
+    }
+    function paintResults(){ if (!state.reveal) return; renderBoard($('#sherpaBoard'), lastVotes, viewRound); renderList($('#sherpaList'), lastVotes); }
+    async function setState(patch){ const r = await apiPost(Object.assign({action:'setState'}, patch)); if (r.state) state = r.state; }
+    document.querySelectorAll('#roundSeg button').forEach(b => b.addEventListener('click', async () => { await setState({round: Number(b.dataset.r)}); viewRound = state.round; paintState(); paintResults(); }));
+    document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('click', () => { viewRound = Number(b.dataset.r); paintState(); paintResults(); }));
+    $('#reveal').addEventListener('click', async () => { await setState({reveal: !state.reveal}); paintState(); refresh(); });
+    $('#openToggle').addEventListener('click', async () => { await setState({open: !state.open}); paintState(); });
+    $('#reset').addEventListener('click', async () => {
+      const ok = window.confirm(`この単元（${UNIT}）の票を、「${RNAME[1]}」も「${RNAME[2]}」も全部消します。よい？`);
+      if(!ok) return;
+      const r = await apiPost({action:'resetAll'}); lastVotes = r.votes || []; seen = new Set(); paintResults(); $('#count').textContent = 'いま 0人';
+    });
+    async function refresh(){
+      try {
+        const r = await apiGet({action:'getResults'});
+        state = r.state; lastVotes = r.votes; paintState(); showErr('');
+        $('#count').textContent = `いま ${byPerson(lastVotes).length}人`;
+        paintResults();
+      } catch(e) { showErr('サーバーにつながりません。config.js の apiUrl と Apps Script の公開設定を確認（自動で再試行）'); }
+    }
+    (async function loop(){ await refresh(); setTimeout(loop, 3000); })();
+  }
+</script>
+</body>
+</html>
