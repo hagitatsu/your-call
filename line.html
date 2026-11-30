@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZOO OR WILD?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Noto+Sans+JP:wght@500;700;900&display=swap">
+<!--
+  線の上にコマを置く版（YOUR CALL の仲間）
+  - コゥ・ラーナー: line.html      シェルパ: line.html?mode=sherpa
+  - 試すだけ（本物のデータに触れない）: line.html?demo=1 ／ line.html?mode=sherpa&demo=1
+  - 設定は line-config.js。データは A/B/C 版と同じ Apps Script（ログイン不要・cookie を送らない）
+  データの持ち方（Apps Script は変えていない）:
+    round 1 = はじめの位置、round 2 = いまの位置。choice = 位置（1〜21 の段）。reason = ひとこと
+    state.round = 授業の段階（1 はじめ、2 以降はニュースごと）。reveal = みんなのコマを見せる。open = 受けつけ中
+-->
+<style>
+  :root{
+    --ink:#1E4535; --acc:#B4462A; --gold:#D9A520; --paper:#F7F2E7;
+    --white:#FFFFFF; --text:#2B2118; --muted:#7A6E62; --line:#E4DACB; --ok:#1f7a3a; --warn:#C9321F;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--text);font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:500}
+  body{min-height:100vh;position:relative;overflow-x:hidden}
+  .brush{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .brush i{position:absolute;display:block;border-radius:12px;opacity:.9}
+  .brush .n{width:46vw;height:9vw;background:var(--ink);transform:rotate(-38deg);right:-8vw;top:6vh;clip-path:polygon(0 30%,100% 0,98% 70%,4% 100%)}
+  .brush .r{width:40vw;height:6vw;background:var(--acc);transform:rotate(-38deg);right:-4vw;top:20vh;clip-path:polygon(0 40%,100% 0,96% 60%,2% 100%)}
+  .brush b{position:absolute;width:14px;height:10px;background:var(--gold);transform:rotate(25deg);opacity:.85}
+  .wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:26px 20px 60px}
+  .label{display:inline-flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.18em;color:var(--ink);font-weight:700}
+  .label::before,.label::after{content:"◆";color:var(--gold);font-size:11px}
+  h1.en{font-family:Anton,Impact,"Arial Black",sans-serif;font-style:italic;font-weight:400;line-height:.86;margin:10px 0 8px;color:var(--ink);font-size:clamp(56px,10vw,120px);text-transform:uppercase}
+  h2.ja{font-size:clamp(20px,3vw,30px);font-weight:900;margin:0 0 6px;line-height:1.35}
+  h2.ja em{font-style:normal;color:var(--acc)}
+  .tag{color:var(--muted);font-size:14px;margin:0 0 18px}
+  .card{background:var(--white);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(30,69,53,.08)}
+  .pad{padding:20px 22px}
+  .field{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+  .field label{font-size:13px;font-weight:700;letter-spacing:.12em;color:var(--ink)}
+  input[type=text],textarea{font:inherit;font-size:18px;padding:12px 14px;border:2px solid var(--line);border-radius:8px;background:var(--white);color:var(--text);width:100%}
+  input[type=text]:focus,textarea:focus{outline:none;border-color:var(--ink)}
+  textarea{min-height:76px;resize:vertical}
+  .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .btn{font:inherit;font-weight:900;font-size:17px;padding:13px 24px;border-radius:8px;border:0;cursor:pointer;color:#fff;background:var(--ink);box-shadow:0 8px 18px rgba(30,69,53,.22)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn.acc{background:var(--acc)}
+  .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+  .btn.sm{font-size:14px;padding:9px 14px}
+  .status{font-size:15px;font-weight:700;color:var(--ink)} .status.ok{color:var(--ok)} .status.ng{color:var(--warn)}
+  .err{background:#FBE9E6;color:var(--warn);font-weight:700;padding:12px 16px;border-radius:8px;margin-bottom:14px}
+  .hidden{display:none !important}
+  .pillrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 14px}
+  .tagpill{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:14px;padding:6px 12px;border-radius:999px;background:var(--white);border:1px solid var(--line)}
+  .tagpill.open{background:#EAF6EE;color:var(--ok);border-color:#BFE3CB} .tagpill.closed{background:#FBE9E6;color:var(--warn);border-color:#F2C7BF}
+  .tagpill.phase{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tagpill .dot{width:10px;height:10px;border-radius:50%;background:currentColor}
+  .demo{background:var(--gold);color:var(--ink);font-weight:900;padding:6px 12px;border-radius:999px;font-size:13px}
+
+  /* ---- 線（トラック） ---- */
+  .ends{display:flex;justify-content:space-between;gap:16px;margin:4px 0 0}
+  .end{max-width:46%}
+  .end .t{font-weight:900;font-size:clamp(16px,2.2vw,22px);line-height:1.2}
+  .end .s{font-size:12px;color:var(--muted)}
+  .end.l .t{color:var(--ink)} .end.r{text-align:right} .end.r .t{color:var(--acc)}
+  .track{position:relative;margin:8px 0 0;user-select:none;-webkit-user-select:none}
+  .lane{position:absolute;left:34px;right:34px;top:0;bottom:0}
+  .rail{position:absolute;left:-10px;right:-10px;height:10px;border-radius:999px;background:linear-gradient(90deg,var(--ink),#8C8A5C 50%,var(--acc))}
+  .tick{position:absolute;transform:translateX(-50%);text-align:center;width:150px}
+  .tick .num{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:26px;line-height:1;color:var(--ink)}
+  .tick .lb{font-size:11px;font-weight:700;color:var(--muted);line-height:1.25;margin-top:2px}
+  .tick::before{content:"";position:absolute;left:50%;top:-20px;width:2px;height:14px;background:var(--muted);opacity:.5}
+  .minor{position:absolute;width:2px;height:8px;background:var(--muted);opacity:.3;transform:translateX(-50%)}
+  .pill{position:absolute;height:30px;padding:0 10px;border-radius:999px;background:var(--white);border:2px solid var(--ink);font-weight:900;font-size:14px;line-height:26px;white-space:nowrap;color:var(--text);transform:translateX(-50%);display:flex;align-items:center;gap:6px;box-shadow:0 3px 8px rgba(0,0,0,.06);transition:left .45s ease,bottom .45s ease}
+  .pill.moved{border-color:var(--gold);background:#FFF8E1}
+  .pill .from{font-size:11px;color:#fff;background:var(--gold);border-radius:999px;padding:1px 7px;line-height:18px}
+  .pill.self{border-color:var(--acc);color:var(--acc)}
+  .stem{position:absolute;width:2px;background:var(--line);transform:translateX(-50%);transition:left .45s ease,height .45s ease}
+  .avg{position:absolute;transform:translateX(-50%);font-size:12px;font-weight:900;white-space:nowrap;text-align:center;line-height:1.1;transition:left .45s ease}
+  .avg .tri{font-size:14px;margin-right:4px}
+  .avg.now{color:var(--acc)} .avg.first{color:var(--muted)}
+  /* 自分のコマ */
+  .me{position:absolute;width:66px;height:66px;margin-left:-33px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px;line-height:1.1;text-align:center;padding:4px;cursor:grab;touch-action:none;box-shadow:0 8px 18px rgba(180,70,42,.35);border:3px solid #fff;outline:3px solid var(--acc);z-index:5;overflow:hidden;word-break:break-all}
+  .me:focus-visible{outline:4px solid var(--gold)}
+  .me.dragging{cursor:grabbing;transform:scale(1.08)}
+  .me.unplaced{background:var(--white);color:var(--acc);border:3px dashed var(--acc);outline:none;box-shadow:none;animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(-6px)}}
+  .bubble{position:absolute;transform:translateX(-50%);background:var(--ink);color:#fff;font-family:Anton,Impact,sans-serif;font-style:italic;font-size:22px;padding:2px 12px;border-radius:8px;z-index:6;pointer-events:none;white-space:nowrap}
+  .bubble::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--ink);border-bottom:0}
+  .trayhint{position:absolute;font-weight:900;color:var(--acc);font-size:15px;white-space:nowrap}
+  .mineinfo{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 10px;font-size:14px;font-weight:700;color:var(--muted)}
+  .mineinfo span{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+  .mineinfo b{color:var(--ink)} .mineinfo .moved{color:var(--acc);border-color:#F0C8BC;background:#FDF1EC}
+  .note{background:#FFF8E1;border:2px solid var(--gold);border-radius:10px;padding:12px 16px;font-weight:900;color:var(--ink);margin:6px 0 12px}
+  .path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:16px;font-size:13px}
+  .path .st{background:var(--white);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:700}
+  .path .st b{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:18px;color:var(--acc);margin-left:4px}
+  .path .ar{color:var(--gold);font-weight:900}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:900;padding:14px 20px;border-radius:10px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw;text-align:center}
+
+  /* ---- シェルパ ---- */
+  .statusbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 18px;border-radius:10px;margin:0 0 12px;border:3px solid var(--line);background:var(--white)}
+  .statusbar.open{border-color:var(--ok);background:#EAF6EE} .statusbar.closed{border-color:var(--warn);background:#FBE9E6}
+  .statusbar .st{font-size:24px;font-weight:900;display:flex;align-items:center;gap:10px}
+  .statusbar.open .st{color:var(--ok)} .statusbar.closed .st{color:var(--warn)}
+  .statusbar .dot{width:14px;height:14px;border-radius:50%;background:currentColor}
+  .seg{display:inline-flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:var(--white);flex-wrap:wrap}
+  .seg button{font:inherit;font-weight:900;padding:10px 14px;border:0;background:transparent;color:var(--ink);cursor:pointer;font-size:15px}
+  .seg button.on{background:var(--ink);color:#fff}
+  .seg.phase button{font-size:16px;padding:12px 16px}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  .band{background:var(--ink);color:#fff;padding:12px 18px;border-radius:6px;font-weight:700;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px}
+  .band .gold{color:var(--gold)}
+  .stats{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 0}
+  .stat{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:130px}
+  .stat .k{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em}
+  .stat .v{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:34px;line-height:1.1;color:var(--ink)}
+  .stat .v small{font-family:"Noto Sans JP",sans-serif;font-style:normal;font-size:13px;font-weight:700;margin-left:3px}
+  .stat.acc .v{color:var(--acc)}
+  .big{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:clamp(26px,3.6vw,40px);color:var(--ink);line-height:1;margin:22px 0 8px}
+  .log{display:grid;gap:8px}
+  .log .ph{background:var(--white);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.7}
+  .log .ph b.h{color:var(--ink);font-weight:900;margin-right:8px}
+  .log .mv{display:inline-block;background:var(--paper);border-radius:999px;padding:1px 10px;margin:2px 4px 2px 0;font-weight:700}
+  .tbl{width:100%;border-collapse:separate;border-spacing:0;background:var(--white);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+  .tbl th{background:var(--ink);color:#fff;text-align:left;padding:10px 12px;font-size:12px;letter-spacing:.08em;font-weight:700;white-space:nowrap}
+  .tbl td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top;line-height:1.5}
+  .tbl td.nm{font-weight:900;white-space:nowrap}
+  .tbl td.num{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:20px;color:var(--ink);white-space:nowrap}
+  .tbl td.num .ar{color:var(--gold);font-family:"Noto Sans JP",sans-serif;font-style:normal;font-weight:900;margin-right:4px}
+  .tbl tr.changed td{background:#FFF8E1}
+  .tbl .empty{color:#B9AE9F}
+  .tblwrap{overflow-x:auto}
+  .small{font-size:12px;color:var(--muted)}
+  @media (max-width:720px){ .lane{left:22px;right:22px} .tick{width:76px} .tick .lb{font-size:10px} }
+  @media (prefers-reduced-motion:reduce){ .pill,.stem,.avg{transition:none} .me.unplaced{animation:none} }
+</style>
+</head>
+<body>
+<div class="brush"><i class="n"></i><i class="r"></i>
+  <b style="left:12%;top:16%"></b><b style="left:72%;top:10%"></b><b style="left:88%;top:46%"></b><b style="left:32%;top:84%"></b></div>
+
+<div class="wrap">
+  <span class="label" id="hLabel"></span>
+  <h1 class="en" id="hEn"></h1>
+  <h2 class="ja" id="hJa"></h2>
+  <p class="tag" id="hTag"></p>
+  <div class="err hidden" id="err"></div>
+
+  <!-- ===== コゥ・ラーナー ===== -->
+  <section id="learner">
+    <div class="pillrow">
+      <span class="tagpill open" id="lstatus"><span class="dot"></span><span id="lstatusText">つながっています…</span></span>
+      <span class="tagpill phase" id="lphase"></span>
+      <span class="demo hidden" id="ldemo">おためし（本物のデータには入りません）</span>
+    </div>
+    <div class="card pad">
+      <div class="field">
+        <label for="name">ニックネーム</label>
+        <input type="text" id="name" maxlength="20" placeholder="例: たっちゃん" autocomplete="off">
+      </div>
+      <div class="ends"><div class="end l"><div class="t" id="lEndL"></div><div class="s" id="lEndLs"></div></div><div class="end r"><div class="t" id="lEndR"></div><div class="s" id="lEndRs"></div></div></div>
+      <div class="track" id="ltrack"><div class="lane" id="llane"></div></div>
+      <div class="mineinfo" id="mineinfo"></div>
+      <div class="note hidden" id="movedNote"></div>
+      <div class="field">
+        <label for="comment" id="commentLabel">ひとこと（どうしてそこに置いた？）</label>
+        <textarea id="comment" maxlength="140" placeholder="理由をひとことで"></textarea>
+      </div>
+      <div class="row">
+        <button class="btn acc" id="sendComment">ひとことを送る</button>
+        <span class="status" id="status"></span>
+      </div>
+      <div class="path" id="path"></div>
+    </div>
+  </section>
+
+  <!-- ===== シェルパ ===== -->
+  <section id="sherpa" class="hidden">
+    <div class="statusbar open" id="statusbar">
+      <span class="st"><span class="dot"></span><span id="stText">受けつけ中</span></span>
+      <span class="demo hidden" id="sdemo">おためし（ダミーの16人が動きます）</span>
+      <span style="margin-left:auto;font-weight:900;color:var(--ink)" id="count"></span>
+    </div>
+    <div class="toolbar">
+      <span style="font-weight:900;color:var(--ink)">いまの段階:</span>
+      <span class="seg phase" id="phaseSeg"></span>
+    </div>
+    <div class="toolbar">
+      <button class="btn acc" id="reveal">みんなの画面にも全員のコマを見せる</button>
+      <button class="btn ghost sm" id="openToggle">締め切る</button>
+      <span class="seg" id="viewSeg"><button data-v="2" class="on">いまの位置</button><button data-v="1">はじめの位置</button></span>
+      <button class="btn ghost sm" id="reset">全部リセット</button>
+      <span class="status" id="sherpaStatus"></span>
+    </div>
+    <div class="band"><span>コゥ・ラーナー用URL:</span><span id="learnerUrl" style="font-weight:500;word-break:break-all"></span></div>
+
+    <div class="card pad" style="margin-top:14px">
+      <div class="ends"><div class="end l"><div class="t" id="sEndL"></div><div class="s" id="sEndLs"></div></div><div class="end r"><div class="t" id="sEndR"></div><div class="s" id="sEndRs"></div></div></div>
+      <div class="track" id="strack"><div class="lane" id="slane"></div></div>
+    </div>
+    <div class="stats" id="stats"></div>
+
+    <div class="big">Who Moved?</div>
+    <div class="small" style="margin-bottom:8px">段階ごとに、だれがどこからどこへ動いたか（このシェルパ画面を開いている間の記録。同じ端末なら再読み込みしても残る）</div>
+    <div class="log" id="log"></div>
+
+    <div class="big">Everyone</div>
+    <div class="tblwrap"><table class="tbl" id="tbl"></table></div>
+  </section>
+</div>
+<div class="toast hidden" id="toast"></div>
+
+<script src="line-config.js"></script>
+<script>
+(function(){
+  const CFG = window.LINE_CONFIG || {};
+  const Q = new URLSearchParams(location.search);
+  const MODE = (Q.get('mode') === 'sherpa' || location.hash === '#sherpa') ? 'sherpa' : 'learner';
+  const DEMO = Q.get('demo') === '1';
+  const API = CFG.apiUrl, UNIT = (CFG.unit || 'line') + (DEMO ? '-demo' : '');
+  const PH = CFG.phases || {1:'はじめ', 2:'話し合ったあと'};
+  const PH_IDS = Object.keys(PH).map(Number).sort((a,b)=>a-b);
+  const TICKS = CFG.ticks || {1:'',2:'',3:'',4:'',5:''};
+  const SLOTS = 21;                       // 1〜21 の段（1.0, 1.2, … 5.0）
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const val = slot => 1 + (Number(slot) - 1) * 0.2;
+  const fmt = slot => val(slot).toFixed(1);
+  const isSlot = s => s !== '' && s != null && !isNaN(Number(s)) && Number(s) >= 1 && Number(s) <= SLOTS;
+  const phName = id => PH[id] || PH[PH_IDS[PH_IDS.length-1]] || '';
+  const store = {
+    get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
+    set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+  };
+
+  // ---- 色・文言 ----
+  const C = CFG.colors || {};
+  const root = document.documentElement.style;
+  if (C.ink) root.setProperty('--ink', C.ink); if (C.accent) root.setProperty('--acc', C.accent);
+  if (C.gold) root.setProperty('--gold', C.gold); if (C.paper) root.setProperty('--paper', C.paper);
+  document.title = (CFG.titleEn || ['Zoo or','Wild?']).join(' ') + (MODE === 'sherpa' ? '（シェルパ）' : '');
+  $('#hLabel').textContent = CFG.label || '';
+  $('#hEn').innerHTML = (CFG.titleEn || []).map(esc).join('<br>');
+  $('#hJa').innerHTML = CFG.titleJa || '';
+  $('#hTag').textContent = CFG.tagline || '';
+  ['l','s'].forEach(p => {
+    $('#'+p+'EndL').textContent = '1 ← ' + ((CFG.left||{}).title || '');
+    $('#'+p+'EndLs').textContent = (CFG.left||{}).sub || '';
+    $('#'+p+'EndR').textContent = ((CFG.right||{}).title || '') + ' → 5';
+    $('#'+p+'EndRs').textContent = (CFG.right||{}).sub || '';
+  });
+  if (MODE === 'sherpa') { $('#learner').classList.add('hidden'); $('#sherpa').classList.remove('hidden'); }
+  if (DEMO) { $('#ldemo').classList.remove('hidden'); $('#sdemo').classList.remove('hidden'); }
+
+  function toast(msg, ms){ const t = $('#toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.add('hidden'), ms || 3500); }
+  function showErr(msg){ const e = $('#err'); if (!msg) { e.classList.add('hidden'); return; } e.textContent = msg; e.classList.remove('hidden'); }
+
+  // ---- 端末ID ----
+  let cid = store.get('yc_cid', '');
+  if (!cid) { cid = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('yc_cid', cid); }
+  if (DEMO && MODE !== 'sherpa') cid = 'demo-me';
+
+  // ============================================================
+  // API（本番: cookie を送らない fetch。ログイン状態に左右されない）
+  // ============================================================
+  async function realGet(params){
+    const u = API + '?' + new URLSearchParams(Object.assign({unit: UNIT, _: Date.now()}, params)).toString();
+    const r = await fetch(u, {method:'GET', credentials:'omit', redirect:'follow', cache:'no-store'});
+    return r.json();
+  }
+  async function realPost(body){
+    const r = await fetch(API, {method:'POST', credentials:'omit', redirect:'follow', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({unit: UNIT}, body))});
+    return r.json();
+  }
+
+  // ---- おためし用のにせサーバー（この端末の localStorage だけで動く。同じ端末の別タブと共有）----
+  const DEMO_KEY = 'line_demo_db_' + UNIT;
+  const NAMES = ['デラ','ハル','ソラ','ミオ','リク','ユイ','カイ','ノア','メイ','レン','アオ','ヒナ','タク','サキ','ルイ','ナギ'];
+  const VOICES = {
+    1: ['エサも病院もあって安全','長生きさせてるのは人間の都合かも','森が残っているなら野生','せまい所にずっとはいやだと思う','天敵がいないのは大きい','自由がいちばん大事','どっちとも言えない'],
+    2: ['ひとりは寂しいと思う','飼育員さんがいたならひとりじゃない','動かして死んだら意味がない','長生きでもしあわせとは限らない'],
+    3: ['動物園がなかったら絶滅してた','でも野生に戻すのがゴールなんだ','種を守るなら動物園も必要'],
+    4: ['人間が育てると野生で生きられない','命を守るだけじゃ足りない','失敗しても次のやり方を考えればいい'],
+    5: ['やめるなら先に行き先を作らないと','法律で決めてもシャチに聞いてない','海の大きないけすは？'],
+    6: ['動物園によると思う','物差しがあると考えやすい','5番目の自由がいちばん難しい'],
+  };
+  const pick = a => a[Math.floor(Math.random()*a.length)];
+  const clampSlot = s => Math.max(1, Math.min(SLOTS, Math.round(s)));
+  function demoDb(){
+    let db = store.get(DEMO_KEY, null);
+    if (!db) {
+      db = {state:{round:1, reveal:true, open:true}, votes:[], sim:1};
+      const now = Date.now();
+      NAMES.forEach((n,i) => {
+        const s = clampSlot(1 + Math.random()*20);
+        const r = pick(VOICES[1]);
+        db.votes.push({cid:'fake'+i, name:n, choice:s, reason:r, round:1, updated:now+i});
+        db.votes.push({cid:'fake'+i, name:n, choice:s, reason:r, round:2, updated:now+i});
+      });
+      store.set(DEMO_KEY, db);
+    }
+    return db;
+  }
+  function demoSimulate(db){
+    const ph = Number(db.state.round) || 1;
+    if (ph === db.sim) return false;
+    db.sim = ph;
+    if (ph < 2) return true;
+    const dir = {2: 1, 3: -1, 4: 0, 5: 0, 6: 0}[ph] || 0;   // はな子で野生側へ、鳥で動物園側へ、そのあとは真ん中へ寄る
+    db.votes.filter(v => v.round === 2 && String(v.cid).startsWith('fake')).forEach(v => {
+      if (Math.random() < 0.4) {
+        const d = dir === 0 ? (11 - v.choice) * (0.3 + Math.random()*0.4) : dir * (2 + Math.random()*5);
+        v.choice = clampSlot(v.choice + d); v.reason = pick(VOICES[ph] || VOICES[1]); v.updated = Date.now();
+      }
+    });
+    return true;
+  }
+  async function demoGet(){ const db = demoDb(); if (demoSimulate(db)) store.set(DEMO_KEY, db); return {ok:true, state:db.state, votes:db.votes}; }
+  async function demoPost(b){
+    const db = demoDb();
+    if (b.action === 'setState') { ['round','reveal','open'].forEach(k => { if (b[k] !== undefined) db.state[k] = b[k]; }); demoSimulate(db); store.set(DEMO_KEY, db); return {ok:true, state:db.state}; }
+    if (b.action === 'resetAll') { store.set(DEMO_KEY, null); try{localStorage.removeItem(DEMO_KEY);}catch(e){} return Object.assign(await demoGet(), {}); }
+    if (b.action === 'vote') {
+      if (!db.state.open) return {ok:false, message:'いまは受けつけていません。シェルパの合図を待とう。'};
+      const round = Number(b.round) === 2 ? 2 : 1;
+      const v = db.votes.find(x => x.cid === b.cid && x.round === round);
+      const rec = {cid:b.cid, name:String(b.name).slice(0,20), choice:Number(b.choice), reason:String(b.reason||'').slice(0,140), round, updated:Date.now()};
+      if (v) Object.assign(v, rec); else db.votes.push(rec);
+      store.set(DEMO_KEY, db); return {ok:true};
+    }
+    return {ok:false};
+  }
+  const apiGet = DEMO ? demoGet : realGet;
+  const apiPost = DEMO ? demoPost : realPost;
+
+  // ============================================================
+  // 共通: 人ごとにまとめる・線の描画
+  // ============================================================
+  function byPerson(votes){
+    const m = new Map();
+    (votes || []).forEach(v => {
+      if (!isSlot(v.choice)) return;
+      if (!m.has(v.cid)) m.set(v.cid, {cid:v.cid, name:v.name, r1:null, r2:null, t:0});
+      const p = m.get(v.cid); p.name = v.name || p.name;
+      const rec = {slot:Number(v.choice), reason:v.reason || '', t:v.updated || 0};
+      if (Number(v.round) === 2) p.r2 = rec; else p.r1 = rec;
+      p.t = Math.max(p.t, rec.t);
+    });
+    m.forEach(p => { if (!p.r2 && p.r1) p.r2 = p.r1; if (!p.r1 && p.r2) p.r1 = p.r2; });
+    return [...m.values()];
+  }
+  const moved = p => p.r1 && p.r2 && p.r1.slot !== p.r2.slot;
+
+  const measure = (() => { const c = document.createElement('canvas').getContext('2d'); return (txt, px) => { c.font = `900 ${px||14}px "Noto Sans JP", sans-serif`; return c.measureText(txt).width; }; })();
+
+  // 線を描く。items: [{key, slot, label, cls, from}]、opts: {railY, showMe, avgs}
+  function drawTrack(trackEl, laneEl, items, opts){
+    const W = laneEl.clientWidth || (trackEl.clientWidth - 68);
+    const xOf = slot => (slot - 1) / (SLOTS - 1) * W;
+    const PILL_H = 30, GAP_Y = 6, GAP_X = 6, BASE = opts.base;   // BASE = 線の上のすき間
+    // 横に重ならないように、段（row）に積む
+    const placed = items.map(it => {
+      const w = Math.ceil(measure(it.label, 14) + 24 + (it.from ? measure(it.from, 11) + 22 : 0));
+      let cx = xOf(it.slot);
+      const half = w / 2, min = -34 + half, max = W + 34 - half;
+      const px = Math.max(min, Math.min(max, cx));
+      return Object.assign({}, it, {x: cx, px, w, left: px - half, right: px + half});
+    }).sort((a,b) => a.left - b.left);
+    const rows = [];
+    placed.forEach(p => {
+      let r = 0; while (rows[r] !== undefined && rows[r] + GAP_X > p.left) r++;
+      rows[r] = p.right; p.row = r;
+    });
+    const nRows = Math.max(rows.length, opts.minRows || 0);
+    const railY = opts.below;                                   // 線の下に必要な高さ（目盛り）
+    const H = railY + 10 + BASE + nRows * (PILL_H + GAP_Y) + 10;
+    trackEl.style.height = H + 'px';
+    let html = `<div class="rail" style="bottom:${railY}px"></div>`;
+    for (let s = 1; s <= SLOTS; s++) if ((s - 1) % 5 !== 0) html += `<div class="minor" style="left:${xOf(s)}px;bottom:${railY - 12}px"></div>`;
+    for (let t = 1; t <= 5; t++) html += `<div class="tick" style="left:${xOf(1 + (t-1)*5)}px;bottom:${railY - 62}px"><div class="num">${t}</div><div class="lb">${esc(TICKS[t] || '')}</div></div>`;
+    (opts.avgs || []).forEach((a, i) => { if (a.slot) html += `<div class="avg ${a.cls}" style="left:${xOf(a.slot)}px;bottom:${railY - 100 - i * 24}px"><span class="tri">▲</span>${esc(a.label)}</div>`; });
+    placed.forEach(p => {
+      const bottom = railY + 10 + BASE + p.row * (PILL_H + GAP_Y);
+      html += `<div class="stem" style="left:${p.x}px;bottom:${railY + 10}px;height:${bottom - railY - 10}px"></div>`;
+      html += `<div class="pill ${p.cls||''}" style="left:${p.px}px;bottom:${bottom}px">${p.from ? `<span class="from">${esc(p.from)}→</span>` : ''}${esc(p.label)}</div>`;
+    });
+    laneEl.innerHTML = html + (opts.extra || '');
+    return {W, xOf, railY};
+  }
+
+  // ============================================================
+  // コゥ・ラーナー
+  // ============================================================
+  if (MODE !== 'sherpa') {
+    let state = {round:1, reveal:false, open:true};
+    let mine = {1:null, 2:null};
+    let votes = [];
+    let dragSlot = null;          // ドラッグ中の位置
+    let optimistic = null;        // 送信中の位置（送れたら mine に入る）
+    let pendingSlot = null, sending = false;
+    let lastPhase = null;
+    const PATH_KEY = 'line_path_' + UNIT;
+    $('#name').value = store.get('line_name_' + UNIT, '');
+    $('#name').addEventListener('input', () => { store.set('line_name_' + UNIT, $('#name').value.trim()); render(); });
+
+    const curSlot = () => dragSlot != null ? dragSlot : (optimistic != null ? optimistic : (mine[2] ? mine[2].slot : (mine[1] ? mine[1].slot : null)));
+    const phase = () => Number(state.round) || 1;
+
+    function render(){
+      const me = curSlot();
+      const others = state.reveal ? byPerson(votes).filter(p => p.cid !== cid && p.r2).map(p => ({key:p.cid, slot:p.r2.slot, label:p.name, cls: moved(p) && phase() >= 2 ? 'moved' : ''})) : [];
+      const nm = ($('#name').value.trim() || 'わたし');
+      const below = 150;                           // 線の下: 目盛り＋自分のコマの置き場
+      const g = drawTrack($('#ltrack'), $('#llane'), others, {below, base: 86, minRows: state.reveal ? 1 : 0});
+      // 自分のコマ
+      const lane = $('#llane');
+      const meEl = document.createElement('div');
+      meEl.className = 'me' + (me == null ? ' unplaced' : '') + (dragSlot != null ? ' dragging' : '');
+      meEl.id = 'me'; meEl.tabIndex = 0; meEl.setAttribute('role', 'slider');
+      meEl.setAttribute('aria-label', '自分のコマ。左右の矢印キーでも動かせます');
+      meEl.setAttribute('aria-valuemin', '1'); meEl.setAttribute('aria-valuemax', '5');
+      if (me != null) meEl.setAttribute('aria-valuenow', fmt(me));
+      meEl.textContent = nm.slice(0, 6);
+      if (me == null) { meEl.style.left = '50%'; meEl.style.bottom = '6px'; }
+      else { meEl.style.left = g.xOf(me) + 'px'; meEl.style.bottom = (g.railY + 5 - 33) + 'px'; }
+      lane.appendChild(meEl);
+      if (me != null) {
+        const b = document.createElement('div'); b.className = 'bubble'; b.textContent = fmt(me);
+        b.style.left = g.xOf(me) + 'px'; b.style.bottom = (g.railY + 5 + 40) + 'px'; lane.appendChild(b);
+      } else {
+        const h = document.createElement('div'); h.className = 'trayhint';
+        h.textContent = '↑ このコマを線の上へドラッグ（線をタップしてもOK）';
+        h.style.left = 'calc(50% + 44px)'; h.style.bottom = '28px'; lane.appendChild(h);
+      }
+      bindDrag(meEl, g);
+      // 自分の情報
+      const m1 = mine[1], m2 = mine[2];
+      $('#mineinfo').innerHTML = (m1 || m2) ? `<span>${esc(PH[1])}: <b>${m1 ? fmt(m1.slot) : '―'}</b></span><span>いま: <b>${m2 ? fmt(m2.slot) : '―'}</b></span>${m1 && m2 && m1.slot !== m2.slot ? `<span class="moved">考えが動いた（${fmt(m1.slot)} → ${fmt(m2.slot)}）</span>` : ''}` : '<span>まだコマを置いていない</span>';
+      $('#commentLabel').textContent = phase() >= 2 ? 'ひとこと（動いたなら、どうして動いた？）' : 'ひとこと（どうしてそこに置いた？）';
+      // 自分の動き
+      const path = store.get(PATH_KEY, []);
+      $('#path').innerHTML = path.length ? '<span class="small" style="font-weight:700">わたしの動き:</span>' + path.map((p,i) => `${i ? '<span class="ar">→</span>' : ''}<span class="st">${esc(phName(p.ph))}<b>${fmt(p.slot)}</b></span>`).join('') : '';
+    }
+
+    // ---- ドラッグ・タップ・キー ----
+    function slotFromX(clientX){
+      const r = $('#llane').getBoundingClientRect();
+      return clampSlot(1 + (clientX - r.left) / r.width * (SLOTS - 1));
+    }
+    function bindDrag(el, g){
+      el.addEventListener('pointerdown', e => {
+        if (!canMove()) { e.preventDefault(); return; }
+        e.preventDefault(); el.setPointerCapture(e.pointerId);
+        const start = curSlot();
+        dragSlot = start != null ? start : slotFromX(e.clientX);
+        const move = ev => { const s = slotFromX(ev.clientX); if (s !== dragSlot) { dragSlot = s; moveMeTo(s); } };
+        const up = () => {
+          el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+          const s = dragSlot; dragSlot = null; commit(s);
+        };
+        el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+        moveMeTo(dragSlot);
+      });
+      el.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault(); if (!canMove()) return;
+        const base = dragSlot != null ? dragSlot : (curSlot() || 11);
+        dragSlot = clampSlot(base + (e.key === 'ArrowRight' ? 1 : -1));
+        moveMeTo(dragSlot);
+        clearTimeout(bindDrag._k); bindDrag._k = setTimeout(() => { const s = dragSlot; dragSlot = null; commit(s); setTimeout(() => { const m = $('#me'); if (m) m.focus(); }, 0); }, 700);
+      });
+    }
+    // 線をタップしたら、そこへ
+    $('#ltrack').addEventListener('pointerdown', e => {
+      if (e.target.closest('#me')) return;
+      if (!canMove()) return;
+      const r = $('#llane').getBoundingClientRect();
+      if (e.clientY < r.bottom - 150 - 40 || e.clientY > r.bottom - 150 + 50) return;   // 線のまわりだけ反応
+      commit(slotFromX(e.clientX));
+    });
+    function moveMeTo(s){
+      const el = $('#me'); if (!el) return;
+      const lane = $('#llane'); const W = lane.clientWidth; const x = (s - 1) / (SLOTS - 1) * W;
+      el.classList.remove('unplaced'); el.classList.add('dragging');
+      el.style.left = x + 'px'; el.style.bottom = (150 + 5 - 33) + 'px';
+      let b = lane.querySelector('.bubble');
+      if (!b) { b = document.createElement('div'); b.className = 'bubble'; lane.appendChild(b); const h = lane.querySelector('.trayhint'); if (h) h.remove(); }
+      b.textContent = fmt(s); b.style.left = x + 'px'; b.style.bottom = (150 + 5 + 40) + 'px';
+    }
+    function canMove(){
+      if (!$('#name').value.trim()) { setStatus('先にニックネームを入れよう', 'ng'); $('#name').focus(); return false; }
+      if (!state.open) { setStatus('いまは締め切り中。シェルパの合図を待とう', 'ng'); return false; }
+      return true;
+    }
+    function setStatus(msg, cls){ $('#status').textContent = msg; $('#status').className = 'status ' + (cls || ''); }
+
+    // ---- 送信（最後に置いた位置だけ送る）----
+    async function commit(slot){
+      if (slot == null) { render(); return; }
+      pendingSlot = slot; optimistic = slot; render();
+      if (sending) return;
+      sending = true;
+      while (pendingSlot != null) {
+        const s = pendingSlot; pendingSlot = null;
+        const before = mine[2] ? mine[2].slot : null;
+        const ok = await send(s, $('#comment').value.trim());
+        if (!ok && pendingSlot == null) optimistic = null;   // 送れなかったら元の位置に戻す
+        if (ok) {
+          const path = store.get(PATH_KEY, []);
+          const ph = phase();
+          if (!path.length && mine[1]) path.push({ph:1, slot:mine[1].slot});   // 最初の1回は「はじめ」として残す
+          if (path.length && path[path.length-1].ph === ph) path[path.length-1].slot = s;
+          else if (path[path.length-1].slot !== s) path.push({ph, slot:s});
+          store.set(PATH_KEY, path);
+          if (ph >= 2 && before != null && before !== s) {
+            $('#movedNote').innerHTML = `動いたね！（${fmt(before)} → ${fmt(s)}）　どうして動いた？ 下に<span style="color:var(--acc)">ひとこと</span>を書いて「ひとことを送る」`;
+            $('#movedNote').classList.remove('hidden');
+          }
+          setStatus(`${fmt(s)} に置きました`, 'ok');
+        }
+      }
+      sending = false; optimistic = null; render();
+    }
+    async function send(slot, reason){
+      const name = $('#name').value.trim();
+      const ph = phase();
+      try {
+        if (ph === 1 || !mine[1]) {
+          const r1 = await apiPost({action:'vote', cid, name, choice:String(slot), reason, round:1});
+          if (!r1.ok) { setStatus(r1.message || 'うまくいかなかった。もう一度', 'ng'); return false; }
+          mine[1] = {slot, reason};
+        }
+        const r2 = await apiPost({action:'vote', cid, name, choice:String(slot), reason, round:2});
+        if (!r2.ok) { setStatus(r2.message || 'うまくいかなかった。もう一度', 'ng'); return false; }
+        mine[2] = {slot, reason};
+        return true;
+      } catch(e) { setStatus('つながらなかった。もう一度動かしてみて', 'ng'); return false; }
+    }
+    $('#sendComment').addEventListener('click', async () => {
+      const s = curSlot();
+      if (s == null) { setStatus('先にコマを線の上に置こう', 'ng'); return; }
+      if (!canMove()) return;
+      $('#sendComment').disabled = true; setStatus('送信中…');
+      const ok = await send(s, $('#comment').value.trim());
+      $('#sendComment').disabled = false;
+      if (ok) { setStatus('ひとことを送りました', 'ok'); $('#movedNote').classList.add('hidden'); render(); }
+    });
+
+    async function poll(){
+      try {
+        const r = await apiGet({action:'getResults'});
+        state = r.state || state; votes = r.votes || []; showErr('');
+        const meP = byPerson(votes).find(p => p.cid === cid);
+        if (meP && dragSlot == null && pendingSlot == null && !sending) {
+          mine[1] = meP.r1; mine[2] = meP.r2;
+          if (!$('#comment').value && meP.r2 && meP.r2.reason) $('#comment').value = meP.r2.reason;
+        }
+        $('#lstatus').className = 'tagpill ' + (state.open ? 'open' : 'closed');
+        $('#lstatusText').textContent = state.open ? '受けつけ中' : '締め切り中';
+        $('#lphase').textContent = 'いま: ' + phName(phase());
+        if (lastPhase != null && lastPhase !== phase() && phase() >= 2) toast(`「${phName(phase())}」になったよ。考えが変わったら、コマを動かそう`);
+        lastPhase = phase();
+        if (dragSlot == null) render();
+      } catch(e) { showErr('サーバーにつながりません。自動でやり直します'); }
+      setTimeout(poll, DEMO ? 2000 : 4000);
+    }
+    window.addEventListener('resize', () => { if (dragSlot == null) render(); });
+    render(); poll();
+  }
+
+  // ============================================================
+  // シェルパ
+  // ============================================================
+  if (MODE === 'sherpa') {
+    let state = {round:1, reveal:false, open:true};
+    let votes = [], view = 2;
+    const LOG_KEY = 'line_log_' + UNIT, SEEN_KEY = 'line_seen_' + UNIT;
+    let log = store.get(LOG_KEY, []);           // [{ph, cid, name, from, to, t}]
+    let seenPos = store.get(SEEN_KEY, {});      // cid -> 直前に見た「いま」の段
+    $('#learnerUrl').textContent = location.href.replace(/[?#].*$/, '') + (DEMO ? '?demo=1' : '');
+    $('#phaseSeg').innerHTML = PH_IDS.map(id => `<button data-p="${id}">${esc(PH[id])}</button>`).join('');
+
+    function paint(){
+      document.querySelectorAll('#phaseSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.p) === (Number(state.round) || 1)));
+      document.querySelectorAll('#viewSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === view));
+      $('#reveal').textContent = state.reveal ? 'みんなの画面では、自分のコマだけにする' : 'みんなの画面にも全員のコマを見せる';
+      $('#reveal').className = 'btn ' + (state.reveal ? '' : 'acc');
+      $('#openToggle').textContent = state.open ? '締め切る' : '受けつけを再開する';
+      $('#statusbar').className = 'statusbar ' + (state.open ? 'open' : 'closed');
+      $('#stText').textContent = (state.open ? '受けつけ中' : '締め切り中') + '　／　いまの段階: ' + phName(Number(state.round) || 1) + (state.reveal ? '　／　みんなに全員のコマを表示中' : '　／　みんなには自分のコマだけ');
+      const people = byPerson(votes);
+      $('#count').textContent = `いま ${people.length}人`;
+      // 線
+      const items = people.map(p => {
+        const rec = view === 2 ? p.r2 : p.r1;
+        return {key:p.cid, slot:rec.slot, label:p.name, cls: view === 2 && moved(p) ? 'moved' : '', from: view === 2 && moved(p) ? fmt(p.r1.slot) : ''};
+      });
+      const avg = k => people.length ? people.reduce((s,p) => s + p[k].slot, 0) / people.length : null;
+      const a1 = avg('r1'), a2 = avg('r2');
+      drawTrack($('#strack'), $('#slane'), items, {below: 150, base: 16, minRows: 2,
+        avgs: view === 2 ? [{slot:a1, cls:'first', label:'はじめの平均 ' + (a1 ? val(a1).toFixed(1) : '')}, {slot:a2, cls:'now', label:'いまの平均 ' + (a2 ? val(a2).toFixed(1) : '')}] : [{slot:a1, cls:'first', label:'はじめの平均 ' + (a1 ? val(a1).toFixed(1) : '')}]});
+      // 数字
+      const mv = people.filter(moved);
+      const zone = (k, lo, hi) => people.filter(p => p[k].slot >= lo && p[k].slot <= hi).length;
+      const k = view === 2 ? 'r2' : 'r1';
+      $('#stats').innerHTML = [
+        ['人数', people.length, '人', ''],
+        ['動物園より（1.0〜2.6）', zone(k,1,9), '人', ''],
+        ['まんなか（2.8〜3.2）', zone(k,10,12), '人', ''],
+        ['野生より（3.4〜5.0）', zone(k,13,21), '人', ''],
+        ['はじめから動いた人', mv.length, '人', 'acc'],
+      ].map(([kk,v,u,c]) => `<div class="stat ${c}"><div class="k">${esc(kk)}</div><div class="v">${v}<small>${u}</small></div></div>`).join('');
+      // 段階ごとの動き
+      const byPh = {};
+      log.forEach(e => { (byPh[e.ph] = byPh[e.ph] || []).push(e); });
+      $('#log').innerHTML = PH_IDS.filter(id => id >= 2).map(id => {
+        const list = byPh[id] || [];
+        // 同じ人が同じ段階で何度も動いたら、最初と最後だけ
+        const per = new Map();
+        list.forEach(e => { if (!per.has(e.cid)) per.set(e.cid, {name:e.name, from:e.from, to:e.to}); else per.get(e.cid).to = e.to; });
+        const items = [...per.values()].filter(e => e.from !== e.to);
+        return `<div class="ph"><b class="h">${esc(PH[id])}</b>${items.length ? `<span class="small">${items.length}人が動いた</span><br>` + items.map(e => `<span class="mv">${esc(e.name)} ${fmt(e.from)}→${fmt(e.to)}</span>`).join('') : '<span class="small">まだだれも動いていない</span>'}</div>`;
+      }).join('');
+      // 表（いまの位置の順＝動物園側から）
+      const sorted = people.slice().sort((a,b) => a.r2.slot - b.r2.slot || a.r1.slot - b.r1.slot);
+      const trail = p => {
+        const per = PH_IDS.filter(id => id >= 2).map(id => { const es = log.filter(e => e.cid === p.cid && e.ph === id); if (!es.length) return ''; const d = val(es[es.length-1].to) - val(es[0].from); return Math.abs(d) < 0.01 ? '' : `${esc(PH[id].split(' ')[0])}${d > 0 ? '＋' : '－'}${Math.abs(d).toFixed(1)}`; }).filter(Boolean);
+        return per.join(' ');
+      };
+      $('#tbl').innerHTML = `<thead><tr><th>ニックネーム</th><th>${esc(PH[1])}</th><th>ひとこと（${esc(PH[1])}）</th><th>いま</th><th>ひとこと（いま）</th><th>動き</th></tr></thead><tbody>` +
+        (sorted.map(p => `<tr class="${moved(p) ? 'changed' : ''}"><td class="nm">${esc(p.name)}</td><td class="num">${fmt(p.r1.slot)}</td><td class="${p.r1.reason ? '' : 'empty'}">${p.r1.reason ? esc(p.r1.reason) : '―'}</td><td class="num">${moved(p) ? '<span class="ar">→</span>' : ''}${fmt(p.r2.slot)}</td><td class="${p.r2.reason && moved(p) ? '' : 'empty'}">${moved(p) ? (p.r2.reason ? esc(p.r2.reason) : '―') : '（同じ）'}</td><td class="small">${trail(p)}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">まだだれも置いていない</td></tr>') + '</tbody>';
+    }
+
+    function track(people){
+      const ph = Number(state.round) || 1;
+      people.forEach(p => {
+        const prev = seenPos[p.cid];
+        if (prev != null && prev !== p.r2.slot && ph >= 2) { log.push({ph, cid:p.cid, name:p.name, from:prev, to:p.r2.slot, t:Date.now()}); }
+        seenPos[p.cid] = p.r2.slot;
+      });
+      store.set(LOG_KEY, log); store.set(SEEN_KEY, seenPos);
+    }
+
+    async function setState(patch){ $('#sherpaStatus').textContent = ''; const r = await apiPost(Object.assign({action:'setState'}, patch)); if (r && r.state) state = r.state; }
+    $('#phaseSeg').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; await setState({round: Number(b.dataset.p)}); paint(); refresh(); });
+    $('#viewSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; view = Number(b.dataset.v); paint(); });
+    $('#reveal').addEventListener('click', async () => { await setState({reveal: !state.reveal}); paint(); });
+    $('#openToggle').addEventListener('click', async () => { await setState({open: !state.open}); paint(); });
+    $('#reset').addEventListener('click', async () => {
+      const ok = window.confirm(`この単元（${UNIT}）のコマとひとことを全部消し、段階も「${PH[1]}」に戻します。よい？`);
+      if (!ok) return;
+      const r = await apiPost({action:'resetAll'});
+      await setState({round:1});
+      log = []; seenPos = {}; store.set(LOG_KEY, log); store.set(SEEN_KEY, seenPos);
+      votes = (r && r.votes) || []; paint(); refresh();
+    });
+    async function refresh(){
+      try {
+        const r = await apiGet({action:'getResults'});
+        state = r.state || state; votes = r.votes || []; showErr('');
+        track(byPerson(votes)); paint();
+      } catch(e) { showErr('サーバーにつながりません。line-config.js の apiUrl と Apps Script の公開設定を確認（自動で再試行）'); }
+    }
+    window.addEventListener('resize', paint);
+    (async function loop(){ await refresh(); setTimeout(loop, DEMO ? 2000 : 3000); })();
+  }
+})();
+</script>
+</body>
+</html>
