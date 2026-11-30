@@ -45,6 +45,7 @@
 
   /* ---- 2列（左: 線、右: ひとこと） ---- */
   .grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+  .grid>div,.grid>aside{min-width:0}
   .grid.big{grid-template-columns:minmax(0,1fr) 440px}
   @media (max-width:1000px){ .grid,.grid.big{grid-template-columns:1fr} }
 
@@ -114,6 +115,7 @@
   .newsbtn{font-weight:900;font-size:15px;padding:8px 16px;border-radius:999px;border:2px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer;white-space:nowrap}
   .newsbtn.fresh{background:var(--gold);border-color:var(--gold)}
   .nc{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+  .nc>div,.nc .media,.nc .deb>div{min-width:0}
   .nc.noimg{grid-template-columns:1fr}
   .nc figure{margin:0}
   .nc img{width:100%;border-radius:10px;display:block;aspect-ratio:4/3;object-fit:cover;background:var(--paper)}
@@ -141,14 +143,15 @@
   .nc .q1{font-weight:900;font-size:18px;line-height:1.5}
   .nc .q2{font-weight:900;font-size:16px;color:var(--acc);margin-top:6px;line-height:1.5}
   .nc .q2 small{display:inline-block;font-size:11px;color:#fff;background:var(--acc);border-radius:999px;padding:0 8px;margin-right:6px;vertical-align:2px}
-  .nc .src{list-style:none;padding:0;margin:0;font-size:12px;line-height:1.8;color:var(--muted)}
+  .nc .src{list-style:none;padding:0;margin:0;font-size:12px;line-height:1.8;color:var(--muted);overflow-wrap:anywhere}
   .nc .src a{color:var(--ink);font-weight:700}
   .nc .src .lab{font-weight:900;color:var(--ink)}
-  .snews{margin-top:16px}
-  .snews .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
-  .snews .tabs button{font-weight:900;font-size:13px;padding:5px 12px;border-radius:999px;border:2px solid var(--line);background:var(--white);color:var(--muted);cursor:pointer}
-  .snews .tabs button.on{border-color:var(--ink);color:var(--ink)}
-  .snews .tabs .nt{font-size:12px;color:var(--muted);font-weight:700}
+  .snews,.lnews{margin-top:16px}
+  .snews .tabs,.lnews .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;align-items:center}
+  .snews .tabs button,.lnews .tabs button{font-weight:900;font-size:13px;padding:5px 12px;border-radius:999px;border:2px solid var(--line);background:var(--white);color:var(--muted);cursor:pointer}
+  .snews .tabs button.on,.lnews .tabs button.on{border-color:var(--ink);color:var(--ink)}
+  .snews .tabs .nt,.lnews .tabs .nt{font-size:12px;color:var(--muted);font-weight:700}
+  .lnews{padding:18px 22px}
   .snews .nc h3{font-size:30px} .snews .nc .lead{font-size:18px} .snews .nc .deb p{font-size:16px} .snews .nc .after{font-size:16px}
   .snews .nc .q1{font-size:22px} .snews .nc .q2{font-size:21px}
   .sheet{position:fixed;inset:0;background:rgba(20,30,25,.5);z-index:60;display:flex;justify-content:center;align-items:flex-start;padding:22px 14px;overflow-y:auto}
@@ -230,6 +233,7 @@
             <button class="btn" id="sendComment">送る</button>
           </div>
           <div class="foot"><span id="path"></span><span class="st" id="status"></span></div>
+          <div class="card lnews hidden" id="lnews"></div>
         </div>
         <aside class="chat"><div class="hd">みんなのひとこと<small id="lchatNote"></small></div><div class="bd" id="lchat"></div></aside>
       </div>
@@ -326,7 +330,8 @@
     document.querySelectorAll('.chat').forEach(c => {
       if (c.offsetParent === null) return;
       if (innerWidth <= 1000) { c.style.height = ''; return; }
-      const top = c.getBoundingClientRect().top + scrollY;
+      const base = c.parentElement || c;
+      const top = base.getBoundingClientRect().top + scrollY;
       c.style.height = Math.max(360, innerHeight - top - 16) + 'px';
     });
   }
@@ -547,34 +552,52 @@
       poll(true);
     });
 
-    // ニュースを読む（いまの段階までのカードだけ。先のカードは出さない）
-    let sheetSel = null, seenCard = store.get('line_seencard_' + UNIT, 0);
+    // ニュースカード（線の下に表示。いまの段階までのカードだけ。先のカードは出さない）
+    let lNewsSel = null, lNewsKey = '', seenCard = store.get('line_seencard_' + UNIT, 0);
+    function markNewsSeen(){
+      const ids = cardIds(phase());
+      if (!ids.length) return;
+      const latest = ids[ids.length - 1];
+      if (latest > seenCard) { seenCard = latest; store.set('line_seencard_' + UNIT, seenCard); paintNewsBtn(); }
+    }
     function paintNewsBtn(){
       const ids = cardIds(phase());
       $('#newsBtn').classList.toggle('hidden', !ids.length);
       const latest = ids.length ? ids[ids.length - 1] : 0;
       $('#newsBtn').classList.toggle('fresh', latest > seenCard);
-      $('#newsBtn').textContent = latest > seenCard ? '新しいニュースを読む' : 'ニュースを読む';
+      $('#newsBtn').textContent = latest > seenCard ? '新しいニュースへ ↓' : '下のニュースへ ↓';
     }
-    function openSheet(id){
-      const ids = cardIds(phase()); if (!ids.length) return;
-      sheetSel = ids.includes(id) ? id : ids[ids.length - 1];
-      seenCard = Math.max(seenCard, ids[ids.length - 1]); store.set('line_seencard_' + UNIT, seenCard);
-      $('#sheetTabs').innerHTML = ids.map(i => `<button data-c="${i}" class="${i === sheetSel ? 'on' : ''}">${esc(PH[i])}</button>`).join('');
-      $('#sheetBody').innerHTML = cardHtml(sheetSel);
-      $('#sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden';
-      paintNewsBtn();
+    function paintLearnerNews(){
+      const ph = phase(), ids = cardIds(ph);
+      $('#lnews').classList.toggle('hidden', !ids.length);
+      if (!ids.length) return;
+      if (lNewsSel != null && !ids.includes(lNewsSel)) lNewsSel = null;
+      const auto = ids[ids.length - 1];
+      const id = lNewsSel != null ? lNewsSel : auto;
+      const key = ids.join(',') + '|' + id + '|' + (lNewsSel != null);
+      if (key === lNewsKey) return;
+      lNewsKey = key;
+      $('#lnews').innerHTML = `<div class="tabs">${ids.map(i => `<button data-c="${i}" class="${i === id ? 'on' : ''}">${esc(PH[i])}</button>`).join('')}<span class="nt">${lNewsSel != null ? '（段階が進むと、新しいニュースに戻ります）' : 'いまの段階のニュース'}</span></div>` + cardHtml(id);
     }
-    function closeSheet(){ $('#sheet').classList.add('hidden'); document.body.style.overflow = ''; }
-    $('#newsBtn').addEventListener('click', () => openSheet(phase()));
-    $('#sheetTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) openSheet(Number(b.dataset.c)); });
-    $('#sheetClose').addEventListener('click', closeSheet);
-    $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').classList.contains('hidden')) closeSheet(); });
+    $('#lnews').addEventListener('click', e => {
+      markNewsSeen();
+      const b = e.target.closest('.tabs button'); if (!b) return;
+      const ids = cardIds(phase()), c = Number(b.dataset.c);
+      lNewsSel = c === ids[ids.length - 1] ? null : c;
+      paintLearnerNews();
+    });
+    $('#newsBtn').addEventListener('click', () => {
+      lNewsSel = null; paintLearnerNews(); markNewsSeen();
+      $('#lnews').scrollIntoView({behavior:'smooth', block:'start'});
+    });
+    window.addEventListener('scroll', () => {
+      const el = $('#lnews'); if (!el || el.classList.contains('hidden')) return;
+      if (el.getBoundingClientRect().top < innerHeight - 80) markNewsSeen();
+    }, {passive:true});
 
     function render(){
       if ($('#main').classList.contains('hidden')) return;
-      paintSteps(); paintNewsBtn();
+      paintSteps(); paintNewsBtn(); paintLearnerNews();
       const me = curSlot();
       const people = byPerson(votes);
       const others = state.reveal ? people.filter(p => p.cid !== cid).map(p => ({slot:p.r2.slot, label:p.name, cls: moved(p) && phase() >= 2 ? 'moved' : ''})) : [];
@@ -729,7 +752,10 @@
         }
         $('#closedTag').classList.toggle('hidden', !!state.open);
         $('#sendComment').disabled = !state.open;
-        if (lastPhase != null && lastPhase !== phase() && phase() >= 2) toast(`「${phName(phase())}」に進みました。「ニュースを読む」でくわしく読めます。考えが変わったらコマを動かそう`);
+        if (lastPhase != null && lastPhase !== phase()) {
+          lNewsSel = null;
+          if (phase() >= 2) toast(`「${phName(phase())}」に進みました。下のニュースを読んで、考えが変わったらコマを動かそう`);
+        }
         lastPhase = phase();
         if (dragSlot == null) render();
       } catch(e) { showErr('サーバーにつながりません。自動でやり直します'); }
