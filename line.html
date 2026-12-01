@@ -22,7 +22,7 @@
     --white:#FFFFFF; --text:#2B2118; --muted:#857A6D; --line:#E6DDCF; --ok:#1f7a3a; --warn:#C9321F;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--paper);color:var(--text);font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:500}
+  html,body{margin:0;background:var(--paper);color:var(--text);font-family:"Noto Sans JP",system-ui,-apple-system,"Hiragino Sans",sans-serif;font-weight:500;overflow-x:clip}
   body{min-height:100vh;border-top:6px solid var(--ink);box-shadow:inset 0 6px 0 var(--acc)}
   .wrap{padding:14px 24px 28px}
   .hidden{display:none !important}
@@ -34,8 +34,8 @@
   .tag.closed{background:var(--warn)}
   .tag.demo{background:var(--gold);color:var(--ink)}
   .chip{border:2px solid var(--line);background:var(--white);border-radius:999px;padding:5px 12px;font-weight:900;font-size:14px;color:var(--ink);cursor:pointer}
-  h1.q{font-size:clamp(20px,2.6vw,30px);font-weight:900;line-height:1.35;margin:10px 0 12px}
-  h1.q em{font-style:normal;color:var(--acc)}
+  h1.q{font-size:clamp(20px,2.6vw,30px);font-weight:900;line-height:1.35;margin:10px 0 12px;text-wrap:balance}
+  h1.q em{font-style:normal;color:var(--acc);white-space:nowrap}
   .card{background:var(--white);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(30,69,53,.07);padding:16px 22px 10px}
   .err{background:#FBE9E6;color:var(--warn);font-weight:700;padding:10px 14px;border-radius:8px;margin:0 0 12px}
   .btn{font-weight:900;font-size:17px;padding:12px 22px;border-radius:10px;border:0;cursor:pointer;color:#fff;background:var(--acc)}
@@ -198,7 +198,61 @@
   .tbl tr.mvd td{background:#FFF8E1}
   .tbl .e{color:#BDB2A4}
   .tblwrap{overflow-x:auto}
-  @media (max-width:640px){ .say{flex-direction:column} .say .btn{width:100%} .lane{left:22px;right:22px} .wrap{padding:12px 14px 24px} }
+  /* ---- モバイル用タブ（ニュース / みんなのひとこと）---- */
+  .mtabs{display:none}
+  @media (max-width:1000px){
+    .newsbtn{display:none}
+    .mtabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:12px;padding:4px;background:#EAE2D3;border-radius:12px}
+    .mtabs button{border:0;background:transparent;color:var(--muted);font-weight:900;font-size:14px;padding:9px 10px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+    .mtabs button.on{background:var(--white);color:var(--ink);box-shadow:0 2px 8px rgba(30,69,53,.10)}
+    .mtabs .badge{font-size:10px;font-weight:900;background:var(--gold);color:var(--ink);border-radius:999px;padding:1px 7px;line-height:1.4}
+    .mtabs .cnt{font-family:Anton,Impact,sans-serif;font-style:italic;font-size:14px;font-weight:400;color:var(--acc)}
+    #main[data-tab="news"] .chat{display:none}
+    #main[data-tab="chat"] #lnews{display:none}
+    .grid{gap:10px}
+    .chat{position:static;height:auto;max-height:60vh;min-height:260px}
+    .lnews{margin-top:10px}
+  }
+  @media (max-width:640px){
+    .wrap{padding:10px 12px 24px}
+    .top{min-height:30px;gap:8px}
+    .mark{font-size:20px}
+    .tag,.chip{font-size:12px;padding:4px 10px}
+    h1.q{font-size:18px;line-height:1.35;margin:6px 0 8px}
+    .stepsrow{margin:0 0 8px}
+    .steps{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:5px;padding:0 0 2px}
+    .steps::-webkit-scrollbar{display:none}
+    .steps .s{flex:none;white-space:nowrap;font-size:12.5px;padding:5px 10px}
+    .steps .ar,.steps .nt{flex:none;white-space:nowrap}
+    .steps .nt{font-size:11px}
+    .card{padding:12px 12px 8px;border-radius:12px}
+    .ends{font-size:14.5px}
+    .lane{left:18px;right:18px}
+    .rail{left:-8px;right:-8px;height:8px}
+    .tick{font-size:18px}
+    .pill{border-width:1.5px}
+    .me{width:52px;height:52px;margin-left:-26px;font-size:11.5px;padding:3px;border-width:2.5px;outline-width:2.5px}
+    .bubble{font-size:17px;padding:1px 8px}
+    .hint{left:50% !important;transform:translateX(-50%);bottom:6px !important;font-size:12.5px;text-align:center}
+    .say{flex-direction:row;gap:8px;margin-top:10px}
+    .say textarea{font-size:16px;height:44px;padding:9px 12px;line-height:1.4}
+    .say .btn{width:auto;flex:none;padding:0 16px;font-size:15px;white-space:nowrap}
+    .foot{margin-top:6px;font-size:12.5px;min-height:0}
+    .chat .hd{padding:8px 12px;font-size:13px}
+    .lnews{padding:14px 14px}
+    .lnews .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+    .lnews .tabs::-webkit-scrollbar{display:none}
+    .lnews .tabs button,.lnews .tabs .nt{flex:none;white-space:nowrap}
+    .lnews .nc{gap:14px}
+    .lnews .nc h3{font-size:20px}
+    .lnews .nc .lead{font-size:15px;line-height:1.7}
+    .lnews .nc .vbtn{width:100%;justify-self:stretch;text-align:center;font-size:14px;padding:9px 14px}
+    .lnews .nc .q1{font-size:16px}
+    .lnews .nc .q2{font-size:14.5px}
+    .ctrl{gap:8px}
+    .seg button{font-size:13px;padding:8px 10px}
+    .tog{font-size:13px;padding:8px 10px}
+  }
   @media (prefers-reduced-motion:reduce){ .pill,.mk{transition:none} .cm,.sys{animation:none} .chat .bd{scroll-behavior:auto} }
 </style>
 </head>
@@ -223,7 +277,7 @@
       <button class="btn ink" id="nameGo">はじめる</button>
       <div class="note">本名ではなくニックネームで</div>
     </div>
-    <div id="main" class="hidden">
+    <div id="main" class="hidden" data-tab="news">
       <div class="grid">
         <div>
           <div class="stepsrow"><div class="steps" id="lsteps"></div><button class="newsbtn hidden" id="newsBtn">ニュースを読む</button></div>
@@ -236,6 +290,10 @@
             <button class="btn" id="sendComment">送る</button>
           </div>
           <div class="foot"><span id="path"></span><span class="st" id="status"></span></div>
+          <div class="mtabs" id="mtabs">
+            <button type="button" data-t="news" class="on">ニュース<span class="badge hidden" id="mNewsBadge">NEW</span></button>
+            <button type="button" data-t="chat">みんなのひとこと<span class="cnt" id="mChatCnt"></span></button>
+          </div>
           <div class="card lnews hidden" id="lnews"></div>
         </div>
         <aside class="chat"><div class="hd">みんなのひとこと<small id="lchatNote"></small></div><div class="bd" id="lchat"></div></aside>
@@ -538,16 +596,18 @@
     $('#name').addEventListener('keydown', e => { if (e.key === 'Enter') setName(); });
     $('#nameChip').addEventListener('click', () => showName(true));
 
+    const isMob = () => innerWidth <= 640;
     const curSlot = () => dragSlot != null ? dragSlot : (optimistic != null ? optimistic : (mine[2] ? mine[2].slot : (mine[1] ? mine[1].slot : null)));
     const phase = () => Number(state.round) || 1;
-    const below = () => curSlot() == null ? 120 : 56;   // コマを置く前は、線の下にコマの置き場をつくる
+    const below = () => curSlot() == null ? (isMob() ? 126 : 120) : (isMob() ? 46 : 56);   // コマを置く前は、線の下にコマの置き場をつくる
 
     // 段階の並び（本番は見るだけ。おためしでは押して進められる）
     function paintSteps(){
       const ph = phase();
       $('#lsteps').className = 'steps' + (DEMO ? ' click' : '');
       $('#lsteps').innerHTML = PH_IDS.map((id, i) => `${i ? '<span class="ar">›</span>' : ''}<span class="s ${id === ph ? 'on' : (id < ph ? 'done' : '')}" data-p="${id}">${esc(PH[id])}</span>`).join('')
-        + `<span class="nt">${DEMO ? '← おためし中は、押すと段階が進む' : 'シェルパが進めます'}</span>`;
+        + `<span class="nt">${DEMO ? '← 押すと進む' : 'シェルパが進めます'}</span>`;
+      if (isMob()) { const on = $('#lsteps .s.on'); if (on && on.scrollIntoView) on.scrollIntoView({inline:'center', block:'nearest'}); }
     }
     $('#lsteps').addEventListener('click', async e => {
       if (!DEMO) return;
@@ -568,9 +628,19 @@
       const ids = cardIds(phase());
       $('#newsBtn').classList.toggle('hidden', !ids.length);
       const latest = ids.length ? ids[ids.length - 1] : 0;
-      $('#newsBtn').classList.toggle('fresh', latest > seenCard);
-      $('#newsBtn').textContent = latest > seenCard ? '新しいニュースへ ↓' : '下のニュースへ ↓';
+      const fresh = latest > seenCard;
+      $('#newsBtn').classList.toggle('fresh', fresh);
+      $('#newsBtn').textContent = fresh ? '新しいニュースへ ↓' : '下のニュースへ ↓';
+      const mb = $('#mNewsBadge'); if (mb) mb.classList.toggle('hidden', !fresh);
     }
+    $('#mtabs').addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const t = b.dataset.t;
+      $('#main').dataset.tab = t;
+      document.querySelectorAll('#mtabs button').forEach(x => x.classList.toggle('on', x === b));
+      if (t === 'news') markNewsSeen();
+      if (t === 'chat') { const bd = $('#lchat'); if (bd) bd.scrollTop = bd.scrollHeight; }
+    });
     function paintLearnerNews(){
       const ph = phase(), ids = cardIds(ph);
       $('#lnews').classList.toggle('hidden', !ids.length);
@@ -605,7 +675,7 @@
       const me = curSlot();
       const people = byPerson(votes);
       const others = state.reveal ? people.filter(p => p.cid !== cid).map(p => ({slot:p.r2.slot, label:p.name, cls: moved(p) && phase() >= 2 ? 'moved' : ''})) : [];
-      G = drawTrack($('#ltrack'), $('#llane'), others, {below: below(), base: 66, ph: 26, pf: 13, minRows: 0});
+      G = drawTrack($('#ltrack'), $('#llane'), others, isMob() ? {below: below(), base: 52, ph: 21, pf: 11, minRows: 0} : {below: below(), base: 66, ph: 26, pf: 13, minRows: 0});
       $('#ltrack').classList.toggle('locked', !state.open);
       const lane = $('#llane');
       const el = document.createElement('div');
@@ -619,7 +689,7 @@
       placeMe(me);
       if (me == null) {
         const h = document.createElement('div'); h.className = 'hint'; h.id = 'hint';
-        h.textContent = state.open ? '← このコマを線の上へドラッグ' : '締め切り中です';
+        h.textContent = state.open ? (isMob() ? '↑ 線の上へドラッグ（タップもOK）' : '← このコマを線の上へドラッグ') : '締め切り中です';
         h.style.left = 'calc(50% + 42px)'; h.style.bottom = '24px'; lane.appendChild(h);
       }
       bindDrag(el);
@@ -635,6 +705,7 @@
       });
       entries.sort((a,b) => a.t - b.t);
       $('#lchatNote').textContent = state.reveal ? '' : 'みんなの分はシェルパが見せると出ます';
+      const mc = $('#mChatCnt'); if (mc) mc.textContent = entries.length ? String(entries.length) : '';
       fitChat();
       paintChat($('#lchat'), entries.length ? entries.map(e => cmHtml(e, e.me)).join('') : `<div class="empty">${state.reveal ? 'まだだれも書いていません' : 'ひとことを送ると、ここに出ます'}</div>`,
         state.reveal + '|' + entries.map(e => e.t + e.text + e.slot).join('|'));
@@ -643,12 +714,12 @@
       const el = $('#me'); if (!el || !G) return;
       const lane = $('#llane');
       let b = lane.querySelector('.bubble');
-      if (s == null) { el.style.left = '50%'; el.style.bottom = '8px'; if (b) b.remove(); return; }
-      const x = G.xOf(s);
+      if (s == null) { el.style.left = '50%'; el.style.bottom = isMob() ? '28px' : '8px'; if (b) b.remove(); return; }
+      const x = G.xOf(s), half = isMob() ? 26 : 31;
       el.classList.remove('unplaced');
-      el.style.left = x + 'px'; el.style.bottom = (G.railY + 5 - 31) + 'px';
+      el.style.left = x + 'px'; el.style.bottom = (G.railY + 5 - half) + 'px';
       if (!b) { b = document.createElement('div'); b.className = 'bubble'; lane.appendChild(b); }
-      b.textContent = fmt(s); b.style.left = x + 'px'; b.style.bottom = (G.railY + 5 + 36) + 'px';
+      b.textContent = fmt(s); b.style.left = x + 'px'; b.style.bottom = (G.railY + 5 + half + 5) + 'px';
       const h = $('#hint'); if (h) h.remove();
     }
 
